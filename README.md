@@ -1,86 +1,54 @@
-# Enterprise Service Agent Lab / 企业服务智能体实验项目
+# Enterprise Service Agent Lab — Phase 2
 
-## 业务场景
+将第一阶段的内存字典改为 SQLite + SQLAlchemy 2.0 数据库。本项目全部采用虚构订单，不接入真实电商平台和大模型。
 
-为一个**虚构的独立线上商家**搭建售后业务服务系统。未来加入 AI Agent，使其在用户确认与权限校验后，能够查询订单、检索售后规则、创建工单，并记录执行与评测结果。
-
-本项目**不属于淘宝官方应用，也不连接任何真实订单平台**。所有数据均为模拟。第一阶段不含 LLM 和 Agent：先把真正的业务 API 跑通。
-
-## 目前版本：阶段 1
-
-- `GET /health` 检查服务状态
-- `GET /orders/ORD-1001` 查询一笔模拟订单
-- `POST /tickets` 根据模拟订单创建一条售后工单（内存存储）
-- 测试基本正常与异常路径
-
-> 注意：当前版本**没有身份认证与真实数据库**，工单存在内存中，服务重启会丢失。仅供**本地开发教学**，不要公开部署或导入真实客户数据。
-
-## 运行要求
-
-Python 3.10+。进入此项目根目录后执行：
-
-### Windows PowerShell
+## Windows（Trae PowerShell）
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m pytest -q
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-### macOS / Linux
+如果你的虚拟环境叫 `.venv`，把命令中的 `venv` 改为 `.venv`。如果还没有虚拟环境：`py -m venv venv`。
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m uvicorn app.main:app --reload
-```
+浏览器访问 <http://127.0.0.1:8000/docs>。
 
-打开 http://127.0.0.1:8000/docs ，使用可交互的 OpenAPI 页面试运行接口。
+## 推荐的学习顺序
 
-- `GET /health` -> `{ "status": "ok" }`
-- `GET /orders/ORD-1001` -> 一笔模拟订单
-- `GET /orders/ORD-9999` -> 404
-- `POST /tickets` 使用请求体：
+1. `app/models.py`：`OrderDB` / `TicketDB` 类对应数据库中的 `orders` / `tickets` 表。`ForeignKey` 定义一对多关联。
+2. `app/database.py`：`engine` 负责数据库连接；`get_session()` 为每个请求提供会话并清理资源。SQLite 的外键检查显式开启。
+3. `app/seed.py`：项目首次运行时插入两条演示订单，避免重复启动时重复插入。
+4. `app/schemas.py`：HTTP 请求响应数据的 Pydantic 模型与 ORM 数据库模型分开。
+5. `app/main.py`：启动时建表；`session.get()` 查询、`add()` 新增、`commit()` 提交事务、`refresh()` 回读。
+6. `tests/test_main.py`：每条测试用临时 SQLite 文件，不污染真实 `service.db`。
+
+## 持久化实验
+
+1. 启动 API，先调用 `GET /orders/ORD-1001`。
+2. 调用 `POST /tickets`，请求体：
 
 ```json
-{
-  "order_id": "ORD-1001",
-  "reason": "订单疑似超期未送达"
-}
+{"order_id":"ORD-1001","reason":"超过承诺送达时间"}
 ```
 
-停止服务按 `Ctrl+C`。
+3. 保存返回的 `ticket_id`，调用 `GET /tickets/{ticket_id}`。
+4. Ctrl+C 关闭服务后重新启动，**相同 ticket_id 仍然可以查询**。
 
-## 运行测试
+当前数据库文件是项目根目录的 `service.db`，已由 `.gitignore` 忽略，切勿将真实客户数据提交至 GitHub。
 
-Windows:
+## 当前限制与后续迭代
+
+- 自动 `create_all()` 只负责创建缺失表；未来改字段不能用它代替 Alembic 数据库迁移。
+- 还没有登录鉴权、权限管理、业务幂等校验、状态流转及真实物流接口。绝不能公开到生产环境。
+- 单机 SQLite 适合学习；多人并发和正式部署时后续再换 PostgreSQL。
+- `seed_demo_orders()` 使用固定虚拟数据；仅用于本地学习。
+
+## 建议的 Git 提交
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
+git status
+git add app tests requirements.txt .gitignore README.md
+git commit -m "feat: persist orders and tickets with SQLAlchemy"
+git push
 ```
-
-macOS / Linux:
-
-```bash
-.venv/bin/python -m pytest -q
-```
-
-## 学习任务（请自己动手）
-
-1. 修改 `ORD-1002` 的商品名称，在 `/docs` 查询，确认结果变化。
-2. 新增一个订单 `ORD-1003`，查询成功。
-3. 解释为什么不存在的订单返回 HTTP 404，而不是返回空对象。
-4. 思考为什么不能让 LLM 直接写入 `TICKETS`，以及后面应该怎样加入身份验证与审批。
-
-## 计划阶段
-
-1. **基础业务API**（本版本）：订单查询、模拟工单创建、API测试。
-2. **可用的后端服务**：SQLite/PostgreSQL、真实数据持久化、幂等、身份权限。
-3. **知识检索**：售后规则文档、RAG、来源引用、检索评测。
-4. **Agent工作流**：LLM 工具调用、状态机、超时与错误处理。
-5. **受控写操作**：用户确认、规则验证、审计日志、避免重复提交。
-6. **交付与作品**：自动化测试、Agent评测、Docker、README、演示视频。
-
-## 简历提醒
-
-目前只实现了阶段 1 的教学原型。**不能将第 2—6 阶段的技术栈和成果写成已实现。**

@@ -1,9 +1,20 @@
+# Python environments and local IDE settings
+venv/
 .venv/
+.idea/
+.vscode/
+
+# Python caches and testing
 __pycache__/
 .pytest_cache/
 *.pyc
+
+# Secrets and local databases
 .env
 .env.*
 !.env.example
 *.db
+*.sqlite
+*.sqlite3
+
 .DS_Store

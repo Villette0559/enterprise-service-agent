@@ -1,55 +1,30 @@
-"""阶段 1：独立商家售后系统的基础业务 API。
+"""阶段2：改为持久化 SQLite 数据库的订单/工单 API。"""
 
-此阶段全部采用虚构数据，不连接真实电商平台，也不调用大模型。
-"""
-
-from datetime import date
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy.orm import Session
 
-app = FastAPI(title="Enterprise Service Agent Lab", version="0.1.0")
-
-
-class Order(BaseModel):
-    order_id: str
-    customer_id: str
-    product_name: str
-    delivery_status: str
-    promised_delivery_date: date
+from app.database import engine, get_session
+from app.models import Base, OrderDB, TicketDB
+from app.schemas import Order, Ticket, TicketRequest
+from app.seed import seed_demo_orders
 
 
-class TicketRequest(BaseModel):
-    order_id: str
-    reason: str = Field(min_length=3, max_length=500)
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # 开发版启动时自动建表；上线后的结构变更应使用 Alembic 迁移。
+    Base.metadata.create_all(bind=engine)
+    with Session(engine) as session:
+        seed_demo_orders(session)
+    yield
 
 
-class Ticket(BaseModel):
-    ticket_id: str
-    order_id: str
-    reason: str
-    status: str
-
-
-# 仅供本地演示：先使用内存字典，下一阶段换成数据库。
-ORDERS: dict[str, Order] = {
-    "ORD-1001": Order(
-        order_id="ORD-1001",
-        customer_id="DEMO-C001",
-        product_name="蓝牙耳机",
-        delivery_status="in_transit",
-        promised_delivery_date=date(2026, 10, 28),
-    ),
-    "ORD-1002": Order(
-        order_id="ORD-1002",
-        customer_id="DEMO-C002",
-        product_name="智能台灯",
-        delivery_status="delivered",
-        promised_delivery_date=date(2026, 11, 1),
-    ),
-}
-TICKETS: dict[str, Ticket] = {}
+app = FastAPI(title="Enterprise Service Agent Lab", version="0.2.0", lifespan=lifespan)
+SessionDep = Annotated[Session, Depends(get_session)]
 
 
 @app.get("/health")
@@ -58,23 +33,33 @@ def health() -> dict[str, str]:
 
 
 @app.get("/orders/{order_id}", response_model=Order)
-def get_order(order_id: str) -> Order:
-    order = ORDERS.get(order_id)
+def get_order(order_id: str, session: SessionDep) -> Order:
+    order = session.get(OrderDB, order_id)
     if order is None:
         raise HTTPException(status_code=404, detail="订单不存在")
-    return order
+    return Order.model_validate(order)
 
 
 @app.post("/tickets", response_model=Ticket, status_code=201)
-def create_ticket(request: TicketRequest) -> Ticket:
-    if request.order_id not in ORDERS:
+def create_ticket(request: TicketRequest, session: SessionDep) -> Ticket:
+    if session.get(OrderDB, request.order_id) is None:
         raise HTTPException(status_code=404, detail="订单不存在")
 
-    ticket = Ticket(
+    ticket = TicketDB(
         ticket_id=f"T-{uuid4().hex[:8].upper()}",
         order_id=request.order_id,
         reason=request.reason,
         status="open",
     )
-    TICKETS[ticket.ticket_id] = ticket
-    return ticket
+    session.add(ticket)     # 标记要新增的记录
+    session.commit()       # 提交事务，真正写入数据库
+    session.refresh(ticket)  # 读取数据库中已保存的最新状态
+    return Ticket.model_validate(ticket)
+
+
+@app.get("/tickets/{ticket_id}", response_model=Ticket)
+def get_ticket(ticket_id: str, session: SessionDep) -> Ticket:
+    ticket = session.get(TicketDB, ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    return Ticket.model_validate(ticket)
