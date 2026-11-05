@@ -1,8 +1,8 @@
-"""ORM 模型：Python 类映射为数据库表。"""
+"""ORM 模型：Python 类与 SQLite 表之间的映射。"""
 
-from datetime import date
+from datetime import date, datetime, timezone
 
-from sqlalchemy import Date, ForeignKey, String
+from sqlalchemy import Date, DateTime, ForeignKey, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -29,3 +29,21 @@ class TicketDB(Base):
     )
     reason: Mapped[str] = mapped_column(String(500), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
+
+
+class TicketEventDB(Base):
+    """工单状态变化审计记录；必须与工单状态更新一起提交。"""
+
+    __tablename__ = "ticket_events"
+
+    event_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    ticket_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("tickets.ticket_id"), nullable=False, index=True
+    )
+    old_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    new_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )

@@ -1,8 +1,12 @@
-"""Pydantic 模型：只负责 HTTP 请求和响应的数据校验。"""
+"""Pydantic：HTTP 入参/出参，不等于 ORM 持久化模型。"""
 
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+TicketStatus = Literal["open", "processing", "closed"]
 
 
 class Order(BaseModel):
@@ -26,4 +30,18 @@ class Ticket(BaseModel):
     ticket_id: str
     order_id: str
     reason: str
-    status: str
+    status: TicketStatus
+
+
+class TicketStatusUpdate(BaseModel):
+    status: TicketStatus
+
+
+class TicketEvent(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    event_id: str
+    ticket_id: str
+    old_status: TicketStatus
+    new_status: TicketStatus
+    created_at: datetime

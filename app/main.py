@@ -5,13 +5,15 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException,Query
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 
 from app.database import engine, get_session
 from app.models import Base, OrderDB, TicketDB
-from app.schemas import Order, Ticket, TicketRequest
+from app.schemas import Order, Ticket, TicketRequest,TicketStatus
 from app.seed import seed_demo_orders
+
 
 
 @asynccontextmanager
@@ -63,3 +65,42 @@ def get_ticket(ticket_id: str, session: SessionDep) -> Ticket:
     if ticket is None:
         raise HTTPException(status_code=404, detail="工单不存在")
     return Ticket.model_validate(ticket)
+
+# 请帮我在这个文件里写一个 GET 接口，路径是 /orders/{order_id}/tickets
+# 要求：接收订单号，去数据库里查询所有的工单，返回一个包含工单对象的列表（List）。
+@app.get("/orders/{order_id}/tickets", response_model=list[Ticket])
+def get_tickets(order_id: str, session: SessionDep) -> list[Ticket]:
+    # 教程要求的 2.0 语法核心就在这里
+    stmt = select(TicketDB).where(TicketDB.order_id == order_id)
+    
+    # 使用 scalars() 获取单列结果列表（非常推荐）
+    tickets = session.scalars(stmt).all()
+    
+    if not tickets:
+        raise HTTPException(status_code=404, detail="该订单下没有工单")
+        
+    return [Ticket.model_validate(ticket) for ticket in tickets]
+
+
+@app.get("/tickets", response_model=list[Ticket])
+def list_tickets(
+    session: SessionDep,
+    status: TicketStatus | None = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[Ticket]:
+
+    stmt = select(TicketDB)
+
+    if status is not None:
+        stmt = stmt.where(TicketDB.status == status)
+
+    stmt = (
+        stmt.order_by(TicketDB.ticket_id)
+        .offset(offset)
+        .limit(limit)
+    )
+
+    tickets = session.scalars(stmt).all()
+
+    return [Ticket.model_validate(t) for t in tickets]
