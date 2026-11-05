@@ -1,32 +1,47 @@
-"""阶段2：改为持久化 SQLite 数据库的订单/工单 API。"""
-
+"""阶段3：身份范围、幂等请求、条件更新（教学用本地演示）。"""
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
-from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException,Query
-from sqlalchemy.orm import Session
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.auth import Actor, get_actor, require_customer, require_staff
 from app.database import engine, get_session
-from app.models import Base, OrderDB, TicketDB
-from app.schemas import Order, Ticket, TicketRequest,TicketStatus
+from app.models import Base, OrderDB, TicketDB, TicketEventDB
+from app.schemas import Order, Ticket, TicketEvent, TicketRequest, TicketStatus, TicketStatusUpdate
 from app.seed import seed_demo_orders
-
+from app.services import create_ticket_once, transition_ticket
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # 开发版启动时自动建表；上线后的结构变更应使用 Alembic 迁移。
+    # 只会创建尚不存在的表；不负责迁移已有表字段。
     Base.metadata.create_all(bind=engine)
     with Session(engine) as session:
         seed_demo_orders(session)
     yield
 
 
-app = FastAPI(title="Enterprise Service Agent Lab", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Enterprise Service Agent Lab", version="0.3.0", lifespan=lifespan)
 SessionDep = Annotated[Session, Depends(get_session)]
+ActorDep = Annotated[Actor, Depends(get_actor)]
+
+
+def _visible_order(session: Session, actor: Actor, order_id: str) -> OrderDB:
+    order = session.get(OrderDB, order_id)
+    if order is None or (not actor.is_staff and order.customer_id != actor.customer_id):
+        raise HTTPException(status_code=404, detail="订单不存在")
+    return order
+
+
+def _visible_ticket(session: Session, actor: Actor, ticket_id: str) -> TicketDB:
+    ticket = session.get(TicketDB, ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    _visible_order(session, actor, ticket.order_id)
+    return ticket
 
 
 @app.get("/health")
@@ -35,72 +50,72 @@ def health() -> dict[str, str]:
 
 
 @app.get("/orders/{order_id}", response_model=Order)
-def get_order(order_id: str, session: SessionDep) -> Order:
-    order = session.get(OrderDB, order_id)
-    if order is None:
-        raise HTTPException(status_code=404, detail="订单不存在")
-    return Order.model_validate(order)
+def get_order(order_id: str, session: SessionDep, actor: ActorDep) -> Order:
+    return Order.model_validate(_visible_order(session, actor, order_id))
+
+
+@app.get("/orders/{order_id}/tickets", response_model=list[Ticket])
+def list_order_tickets(order_id: str, session: SessionDep, actor: ActorDep) -> list[Ticket]:
+    _visible_order(session, actor, order_id)
+    stmt = select(TicketDB).where(TicketDB.order_id == order_id).order_by(TicketDB.ticket_id)
+    return [Ticket.model_validate(row) for row in session.scalars(stmt).all()]
 
 
 @app.post("/tickets", response_model=Ticket, status_code=201)
-def create_ticket(request: TicketRequest, session: SessionDep) -> Ticket:
-    if session.get(OrderDB, request.order_id) is None:
-        raise HTTPException(status_code=404, detail="订单不存在")
-
-    ticket = TicketDB(
-        ticket_id=f"T-{uuid4().hex[:8].upper()}",
-        order_id=request.order_id,
-        reason=request.reason,
-        status="open",
+def create_ticket(
+    request: TicketRequest,
+    session: SessionDep,
+    actor: ActorDep,
+    response: Response,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=128)],
+) -> Ticket:
+    customer_id = require_customer(actor)
+    ticket, is_new = create_ticket_once(
+        session, payload=request, customer_id=customer_id, request_key=idempotency_key
     )
-    session.add(ticket)     # 标记要新增的记录
-    session.commit()       # 提交事务，真正写入数据库
-    session.refresh(ticket)  # 读取数据库中已保存的最新状态
-    return Ticket.model_validate(ticket)
-
-
-@app.get("/tickets/{ticket_id}", response_model=Ticket)
-def get_ticket(ticket_id: str, session: SessionDep) -> Ticket:
-    ticket = session.get(TicketDB, ticket_id)
-    if ticket is None:
-        raise HTTPException(status_code=404, detail="工单不存在")
-    return Ticket.model_validate(ticket)
-
-# 请帮我在这个文件里写一个 GET 接口，路径是 /orders/{order_id}/tickets
-# 要求：接收订单号，去数据库里查询所有的工单，返回一个包含工单对象的列表（List）。
-@app.get("/orders/{order_id}/tickets", response_model=list[Ticket])
-def get_tickets(order_id: str, session: SessionDep) -> list[Ticket]:
-    # 教程要求的 2.0 语法核心就在这里
-    stmt = select(TicketDB).where(TicketDB.order_id == order_id)
-    
-    # 使用 scalars() 获取单列结果列表（非常推荐）
-    tickets = session.scalars(stmt).all()
-    
-    if not tickets:
-        raise HTTPException(status_code=404, detail="该订单下没有工单")
-        
-    return [Ticket.model_validate(ticket) for ticket in tickets]
+    if not is_new:
+        response.status_code = 200
+    return ticket
 
 
 @app.get("/tickets", response_model=list[Ticket])
 def list_tickets(
     session: SessionDep,
+    actor: ActorDep,
     status: TicketStatus | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[Ticket]:
-
     stmt = select(TicketDB)
-
+    if not actor.is_staff:
+        stmt = stmt.join(OrderDB, TicketDB.order_id == OrderDB.order_id).where(
+            OrderDB.customer_id == actor.customer_id
+        )
     if status is not None:
         stmt = stmt.where(TicketDB.status == status)
+    stmt = stmt.order_by(TicketDB.ticket_id).offset(offset).limit(limit)
+    return [Ticket.model_validate(row) for row in session.scalars(stmt).all()]
 
+
+@app.get("/tickets/{ticket_id}", response_model=Ticket)
+def get_ticket(ticket_id: str, session: SessionDep, actor: ActorDep) -> Ticket:
+    return Ticket.model_validate(_visible_ticket(session, actor, ticket_id))
+
+
+@app.patch("/tickets/{ticket_id}/status", response_model=Ticket)
+def update_ticket_status(
+    ticket_id: str, payload: TicketStatusUpdate, session: SessionDep, actor: ActorDep
+) -> Ticket:
+    require_staff(actor)
+    return transition_ticket(session, ticket_id, payload.status)
+
+
+@app.get("/tickets/{ticket_id}/events", response_model=list[TicketEvent])
+def get_ticket_events(ticket_id: str, session: SessionDep, actor: ActorDep) -> list[TicketEvent]:
+    _visible_ticket(session, actor, ticket_id)
     stmt = (
-        stmt.order_by(TicketDB.ticket_id)
-        .offset(offset)
-        .limit(limit)
+        select(TicketEventDB)
+        .where(TicketEventDB.ticket_id == ticket_id)
+        .order_by(TicketEventDB.created_at, TicketEventDB.event_id)
     )
-
-    tickets = session.scalars(stmt).all()
-
-    return [Ticket.model_validate(t) for t in tickets]
+    return [TicketEvent.model_validate(row) for row in session.scalars(stmt).all()]

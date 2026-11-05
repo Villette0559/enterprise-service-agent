@@ -47,3 +47,17 @@ class TicketEventDB(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+
+class IdempotencyRecordDB(Base):
+    """防重复提交：每位客户同一个请求键只对应一张工单。"""
+
+    __tablename__ = "idempotency_records"
+
+    # 复合主键同时保证 customer_id + request_key 的唯一性。
+    customer_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    request_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    ticket_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("tickets.ticket_id"), nullable=True
+    )
