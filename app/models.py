@@ -61,3 +61,54 @@ class IdempotencyRecordDB(Base):
     ticket_id: Mapped[str | None] = mapped_column(
         String(32), ForeignKey("tickets.ticket_id"), nullable=True
     )
+
+
+class PendingTicketActionDB(Base):
+    """用户确认前的待执行操作；操作状态和最终工单在同一事务提交。"""
+
+    __tablename__ = "pending_ticket_actions"
+
+    action_id: Mapped[str] = mapped_column(String(34), primary_key=True)
+    customer_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    order_id: Mapped[str] = mapped_column(String(32), ForeignKey("orders.order_id"), nullable=False)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    created_at: Mapped[int] = mapped_column(nullable=False)  # UTC Unix seconds
+    expires_at: Mapped[int] = mapped_column(nullable=False)
+    ticket_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("tickets.ticket_id"), nullable=True
+    )
+
+
+class AgentWorkflowDB(Base):
+    """阶段8：持久化的多轮售后申请工作流；不保存原始用户对话。"""
+
+    __tablename__ = "agent_workflows"
+
+    workflow_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    customer_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    state: Mapped[str] = mapped_column(String(32), nullable=False)
+    order_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    action_id: Mapped[str | None] = mapped_column(
+        String(34), ForeignKey("pending_ticket_actions.action_id"), nullable=True
+    )
+    version: Mapped[int] = mapped_column(nullable=False, default=0)
+    created_at: Mapped[int] = mapped_column(nullable=False)
+    updated_at: Mapped[int] = mapped_column(nullable=False)
+
+
+class AgentWorkflowStepDB(Base):
+    """每次状态转移的可审计记录，不记录完整Prompt或用户原文。"""
+
+    __tablename__ = "agent_workflow_steps"
+
+    step_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    workflow_id: Mapped[str] = mapped_column(
+        String(40), ForeignKey("agent_workflows.workflow_id"), nullable=False, index=True
+    )
+    event: Mapped[str] = mapped_column(String(32), nullable=False)
+    sequence: Mapped[int] = mapped_column(nullable=False)
+    old_state: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    new_state: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[int] = mapped_column(nullable=False)

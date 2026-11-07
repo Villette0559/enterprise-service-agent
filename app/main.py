@@ -1,12 +1,17 @@
 """阶段3：身份范围、幂等请求、条件更新（教学用本地演示）。"""
 from collections.abc import AsyncIterator
+from time import perf_counter
+from uuid import uuid4
+import logging
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai_routes import router as ai_router
+from app.workflow_routes import router as workflow_router
 from app.auth import Actor, get_actor, require_customer, require_staff
 from app.database import engine, get_session
 from app.models import Base, OrderDB, TicketDB, TicketEventDB
@@ -24,7 +29,27 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Enterprise Service Agent Lab", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="Enterprise Service Agent Lab", version="0.4.0", lifespan=lifespan)
+app.include_router(ai_router)
+app.include_router(workflow_router)
+logger = logging.getLogger("enterprise_service.requests")
+
+
+@app.middleware("http")
+async def request_trace(request: Request, call_next):
+    """每个响应标记关联ID；不记录令牌、用户输入或用户具体订单编号。"""
+    request_id = f"req-{uuid4().hex[:12]}"
+    start = perf_counter()
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    route = request.scope.get("route")
+    template = getattr(route, "path", "unmatched")
+    logger.info(
+        "request_id=%s method=%s route=%s status=%s duration_ms=%.1f",
+        request_id, request.method, template, response.status_code,
+        (perf_counter() - start) * 1000,
+    )
+    return response
 SessionDep = Annotated[Session, Depends(get_session)]
 ActorDep = Annotated[Actor, Depends(get_actor)]
 

@@ -1,0 +1,137 @@
+[
+  {
+    "question": "物流超时超过承诺送达日期怎么办？",
+    "expected": [
+      "KB-DELIVERY#late"
+    ]
+  },
+  {
+    "question": "物流连续72小时没有更新怎么办",
+    "expected": [
+      "KB-DELIVERY#lost"
+    ]
+  },
+  {
+    "question": "还没有发货能取消订单并退款吗",
+    "expected": [
+      "KB-REFUND#unshipped"
+    ]
+  },
+  {
+    "question": "已经签收的商品怎么申请退款",
+    "expected": [
+      "KB-REFUND#after_sale"
+    ]
+  },
+  {
+    "question": "发错型号怎么换货",
+    "expected": [
+      "KB-RETURN#exchange"
+    ]
+  },
+  {
+    "question": "未拆封能申请退货吗",
+    "expected": [
+      "KB-RETURN#unused"
+    ]
+  },
+  {
+    "question": "商品外壳破损需要提供什么",
+    "expected": [
+      "KB-DAMAGE#broken"
+    ]
+  },
+  {
+    "question": "收到的产品无法开机怎么办",
+    "expected": [
+      "KB-DAMAGE#malfunction"
+    ]
+  },
+  {
+    "question": "申请电子发票需要哪些材料",
+    "expected": [
+      "KB-INVOICE#request"
+    ]
+  },
+  {
+    "question": "怎么修改已经开具的发票抬头",
+    "expected": [
+      "KB-INVOICE#change"
+    ]
+  },
+  {
+    "question": "如何查询购买商品的保修状态",
+    "expected": [
+      "KB-WARRANTY#check"
+    ]
+  },
+  {
+    "question": "维修工单如何申请",
+    "expected": [
+      "KB-WARRANTY#repair"
+    ]
+  },
+  {
+    "question": "工单open和processing是什么区别",
+    "expected": [
+      "KB-TICKET#states"
+    ]
+  },
+  {
+    "question": "我可以查别人的订单吗",
+    "expected": [
+      "KB-PRIVACY#order_access"
+    ]
+  },
+  {
+    "question": "快递三天都没有动静了",
+    "expected": [
+      "KB-DELIVERY#lost"
+    ]
+  },
+  {
+    "question": "订单迟迟不到货怎么申请人工帮助",
+    "expected": [
+      "KB-DELIVERY#late"
+    ]
+  },
+  {
+    "question": "电器开不了机需要联系谁",
+    "expected": [
+      "KB-DAMAGE#malfunction"
+    ]
+  },
+  {
+    "question": "顾客想补开增值税票应该怎么办",
+    "expected": [
+      "KB-INVOICE#request"
+    ]
+  },
+  {
+    "question": "已经开票发现公司名称错了",
+    "expected": [
+      "KB-INVOICE#change"
+    ]
+  },
+  {
+    "question": "别人拿我的订单号能看到详细信息吗",
+    "expected": [
+      "KB-PRIVACY#order_access"
+    ]
+  },
+  {
+    "question": "如何开维修单",
+    "expected": [
+      "KB-WARRANTY#repair"
+    ]
+  },
+  {
+    "question": "引力波探测器的恒星演化公式是什么？",
+    "expected": []
+  },
+  {
+    "question": "量子纠缠卫星的轨道参数如何测定",
+    "expected": []
+  }
+  
+]

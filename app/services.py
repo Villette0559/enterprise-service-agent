@@ -24,6 +24,63 @@ def _payload_hash(payload: TicketRequest) -> str:
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
+def create_ticket_in_transaction(
+    session: Session,
+    *,
+    payload: TicketRequest,
+    customer_id: str,
+    request_key: str,
+) -> tuple[Ticket, bool]:
+    """在调用者已开启的事务内执行幂等写入；不要在这里再次begin/commit。"""
+    if not session.in_transaction():
+        raise RuntimeError("必须在数据库事务中调用create_ticket_in_transaction")
+    digest = _payload_hash(payload)
+    reserve = sqlite_insert(IdempotencyRecordDB).values(
+        customer_id=customer_id,
+        request_key=request_key,
+        payload_hash=digest,
+        ticket_id=None,
+    ).on_conflict_do_nothing(index_elements=["customer_id", "request_key"])
+    result = session.execute(reserve)
+
+    if result.rowcount == 0:
+        record = session.get(
+            IdempotencyRecordDB,
+            {"customer_id": customer_id, "request_key": request_key},
+        )
+        if record is None or record.payload_hash != digest:
+            raise HTTPException(status_code=409, detail="请求键已用于不同的请求内容")
+        if record.ticket_id is None:
+            raise HTTPException(status_code=409, detail="请求仍在处理中，请稍后重试")
+        old_ticket = session.get(TicketDB, record.ticket_id)
+        if old_ticket is None:
+            raise HTTPException(status_code=500, detail="幂等记录异常")
+        return Ticket.model_validate(old_ticket), False
+
+    order = session.get(OrderDB, payload.order_id)
+    # 对非本人订单一律返回404，避免透露其他用户订单存在与否。
+    if order is None or order.customer_id != customer_id:
+        raise HTTPException(status_code=404, detail="订单不存在")
+
+    ticket = TicketDB(
+        ticket_id=f"T-{uuid4().hex[:12].upper()}",
+        order_id=payload.order_id,
+        reason=payload.reason,
+        status="open",
+    )
+    session.add(ticket)
+    session.flush()  # 工单先入库，满足下一步幂等记录的外键约束。
+
+    record = session.get(
+        IdempotencyRecordDB,
+        {"customer_id": customer_id, "request_key": request_key},
+    )
+    assert record is not None
+    record.ticket_id = ticket.ticket_id
+    result_ticket = Ticket.model_validate(ticket)
+    return result_ticket, True
+
+
 def create_ticket_once(
     session: Session,
     *,
@@ -31,57 +88,11 @@ def create_ticket_once(
     customer_id: str,
     request_key: str,
 ) -> tuple[Ticket, bool]:
-    """返回 (工单, 是否首次创建)。同一客户、同一键、相同内容只创建一次。
-
-    用SQLite的ON CONFLICT DO NOTHING争取唯一键，避免先SELECT后INSERT的竞态。
-    SQLite适合本地学习；生产部署需按所用数据库重新验证并发语义。
-    """
-    digest = _payload_hash(payload)
+    """保留原有API行为：独立事务中创建幂等工单。"""
     with session.begin():
-        reserve = sqlite_insert(IdempotencyRecordDB).values(
-            customer_id=customer_id,
-            request_key=request_key,
-            payload_hash=digest,
-            ticket_id=None,
-        ).on_conflict_do_nothing(index_elements=["customer_id", "request_key"])
-        result = session.execute(reserve)
-
-        if result.rowcount == 0:
-            record = session.get(
-                IdempotencyRecordDB,
-                {"customer_id": customer_id, "request_key": request_key},
-            )
-            if record is None or record.payload_hash != digest:
-                raise HTTPException(status_code=409, detail="请求键已用于不同的请求内容")
-            if record.ticket_id is None:
-                raise HTTPException(status_code=409, detail="请求仍在处理中，请稍后重试")
-            old_ticket = session.get(TicketDB, record.ticket_id)
-            if old_ticket is None:
-                raise HTTPException(status_code=500, detail="幂等记录异常")
-            return Ticket.model_validate(old_ticket), False
-
-        order = session.get(OrderDB, payload.order_id)
-        # 对非本人订单一律返回404，避免透露其他用户订单存在与否。
-        if order is None or order.customer_id != customer_id:
-            raise HTTPException(status_code=404, detail="订单不存在")
-
-        ticket = TicketDB(
-            ticket_id=f"T-{uuid4().hex[:12].upper()}",
-            order_id=payload.order_id,
-            reason=payload.reason,
-            status="open",
+        return create_ticket_in_transaction(
+            session, payload=payload, customer_id=customer_id, request_key=request_key
         )
-        session.add(ticket)
-        session.flush()  # 工单先入库，满足下一步幂等记录的外键约束。
-
-        record = session.get(
-            IdempotencyRecordDB,
-            {"customer_id": customer_id, "request_key": request_key},
-        )
-        assert record is not None
-        record.ticket_id = ticket.ticket_id
-        result_ticket = Ticket.model_validate(ticket)
-    return result_ticket, True
 
 
 def transition_ticket(session: Session, ticket_id: str, new_status: TicketStatus) -> Ticket:

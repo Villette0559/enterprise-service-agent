@@ -1,0 +1,3 @@
+# Phase 7 可选依赖：仅使用bm25不必安装。
+# 首次检索时中文embedding模型约90MB，启用hybrid_rerank时另下载约1GB模型。
+fastembed>=0.5,<1.0
