@@ -1,6 +1,7 @@
 """阶段5：只读查询 + 创建工单草稿，实际创建必须经独立确认接口。"""
 
 import json
+from time import perf_counter
 from typing import Any, Literal
 
 from fastapi import HTTPException
@@ -12,6 +13,7 @@ from app.auth import Actor
 from app.actions import prepare_ticket_action
 from app.llm_client import LLMSettings, call_chat_completion
 from app.models import OrderDB, TicketDB
+from app.observability import observe
 from app.retrieval import RetrievalSetupError, search_documents
 from app.schemas import Order, Ticket, TicketRequest
 
@@ -201,56 +203,89 @@ def _call_business_tool(session: Session, actor: Actor, name: str, raw_arguments
         return {"error": "invalid_arguments"}
 
 
-def run_agent(session: Session, actor: Actor, question: str, settings: LLMSettings) -> dict[str, Any]:
-    messages: list[dict[str, Any]] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": question},
-    ]
+def run_agent(
+    session: Session,
+    actor: Actor,
+    question: str,
+    settings: LLMSettings,
+    *,
+    completion: Any = None,
+) -> dict[str, Any]:
+    """Run a bounded tool loop; report safe aggregate metrics and no prompt content."""
+    started = perf_counter()
     trace: list[dict[str, Any]] = []
-    pending_actions: list[dict[str, Any]] = []
-    tool_count = 0
+    error_code = "none"
+    try:
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": question},
+        ]
+        pending_actions: list[dict[str, Any]] = []
+        tool_count = 0
 
-    for _ in range(MAX_ROUNDS):
-        message = call_chat_completion(settings, messages, TOOLS)
-        tool_calls = message.get("tool_calls") or []
-        if not isinstance(tool_calls, list):
-            raise HTTPException(status_code=502, detail="模型工具调用格式错误")
-
-        if not tool_calls:
-            content = message.get("content")
-            if not isinstance(content, str) or not content.strip():
-                raise HTTPException(status_code=502, detail="模型没有返回有效答复")
-            return {"answer": content, "tool_trace": trace, "pending_actions": pending_actions}
-
-        if tool_count + len(tool_calls) > MAX_TOOL_CALLS:
-            raise HTTPException(status_code=502, detail="工具调用次数超过限制")
-
-        assistant_calls: list[dict[str, Any]] = []
-        tool_results: list[dict[str, Any]] = []
-        for call in tool_calls:
-            if not isinstance(call, dict):
+        for _ in range(MAX_ROUNDS):
+            message = (completion or call_chat_completion)(settings, messages, TOOLS)
+            tool_calls = message.get("tool_calls") or []
+            if not isinstance(tool_calls, list):
                 raise HTTPException(status_code=502, detail="模型工具调用格式错误")
-            fn = call.get("function")
-            call_id = call.get("id")
-            if not isinstance(fn, dict) or not isinstance(call_id, str) or not call_id:
-                raise HTTPException(status_code=502, detail="模型工具调用格式错误")
-            name = fn.get("name")
-            arguments = fn.get("arguments")
-            if not isinstance(name, str) or not isinstance(arguments, str):
-                raise HTTPException(status_code=502, detail="模型工具调用参数格式错误")
-            assistant_calls.append(
-                {"id": call_id, "type": "function", "function": {"name": name, "arguments": arguments}}
-            )
-            result = _call_business_tool(session, actor, name, arguments)
-            if name == "prepare_ticket" and result.get("status") == "pending":
-                pending_actions.append(result.copy())
-            tool_results.append(
-                {"role": "tool", "tool_call_id": call_id, "content": json.dumps(result, ensure_ascii=False)}
-            )
-            trace.append({"name": name, "ok": "error" not in result})
-            tool_count += 1
 
-        messages.append({"role": "assistant", "content": message.get("content"), "tool_calls": assistant_calls})
-        messages.extend(tool_results)
+            if not tool_calls:
+                content = message.get("content")
+                if not isinstance(content, str) or not content.strip():
+                    raise HTTPException(status_code=502, detail="模型没有返回有效答复")
+                return {"answer": content, "tool_trace": trace, "pending_actions": pending_actions}
 
-    raise HTTPException(status_code=502, detail="模型连续调用工具，超过最大轮数")
+            if tool_count + len(tool_calls) > MAX_TOOL_CALLS:
+                raise HTTPException(status_code=502, detail="工具调用次数超过限制")
+
+            assistant_calls: list[dict[str, Any]] = []
+            tool_results: list[dict[str, Any]] = []
+            for call in tool_calls:
+                if not isinstance(call, dict):
+                    raise HTTPException(status_code=502, detail="模型工具调用格式错误")
+                fn = call.get("function")
+                call_id = call.get("id")
+                if not isinstance(fn, dict) or not isinstance(call_id, str) or not call_id:
+                    raise HTTPException(status_code=502, detail="模型工具调用格式错误")
+                name = fn.get("name")
+                arguments = fn.get("arguments")
+                if not isinstance(name, str) or not isinstance(arguments, str):
+                    raise HTTPException(status_code=502, detail="模型工具调用参数格式错误")
+                assistant_calls.append(
+                    {"id": call_id, "type": "function", "function": {"name": name, "arguments": arguments}}
+                )
+                result = _call_business_tool(session, actor, name, arguments)
+                if name == "prepare_ticket" and result.get("status") == "pending":
+                    pending_actions.append(result.copy())
+                tool_results.append(
+                    {"role": "tool", "tool_call_id": call_id, "content": json.dumps(result, ensure_ascii=False)}
+                )
+                trace.append({"name": name, "ok": "error" not in result})
+                observe(
+                    "tool_call", tool=name,
+                    outcome="ok" if "error" not in result else "rejected",
+                    error_code=result.get("error", "none") if "error" in result else "none",
+                )
+                tool_count += 1
+
+            messages.append({"role": "assistant", "content": message.get("content"), "tool_calls": assistant_calls})
+            messages.extend(tool_results)
+
+        raise HTTPException(status_code=502, detail="模型连续调用工具，超过最大轮数")
+    except HTTPException as exc:
+        if "限制" in str(exc.detail) or "最大轮数" in str(exc.detail):
+            error_code = "tool_limit"
+        elif exc.status_code in (503, 504):
+            error_code = "http_error"  # provider details are in the separate llm_call event
+        else:
+            error_code = "model_invalid_output"
+        raise
+    except Exception:
+        error_code = "server_error"
+        raise
+    finally:
+        observe(
+            "agent_run", outcome="ok" if error_code == "none" else "error",
+            error_code=error_code, calls=len(trace),
+            duration_ms=(perf_counter() - started) * 1000,
+        )

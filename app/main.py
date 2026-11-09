@@ -2,7 +2,6 @@
 from collections.abc import AsyncIterator
 from time import perf_counter
 from uuid import uuid4
-import logging
 from contextlib import asynccontextmanager
 from typing import Annotated
 
@@ -16,12 +15,14 @@ from app.auth import Actor, get_actor, require_customer, require_staff
 from app.database import engine, get_session
 from app.models import Base, OrderDB, TicketDB, TicketEventDB
 from app.schemas import Order, Ticket, TicketEvent, TicketRequest, TicketStatus, TicketStatusUpdate
+from app.observability import configure_telemetry, enter_request, leave_request, observe
 from app.seed import seed_demo_orders
 from app.services import create_ticket_once, transition_ticket
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    configure_telemetry()
     # 本地SQLite保留阶段1～8的即开即用体验；它不能代替数据库迁移。
     if engine.dialect.name == "sqlite":
         Base.metadata.create_all(bind=engine)
@@ -37,24 +38,35 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Enterprise Service Agent Lab", version="0.4.0", lifespan=lifespan)
 app.include_router(ai_router)
 app.include_router(workflow_router)
-logger = logging.getLogger("enterprise_service.requests")
 
 
 @app.middleware("http")
 async def request_trace(request: Request, call_next):
-    """每个响应标记关联ID；不记录令牌、用户输入或用户具体订单编号。"""
+    """Generate a server-owned trace ID, log route templates only, even on errors."""
     request_id = f"req-{uuid4().hex[:12]}"
+    token = enter_request(request_id)
     start = perf_counter()
-    response = await call_next(request)
-    response.headers["X-Request-ID"] = request_id
-    route = request.scope.get("route")
-    template = getattr(route, "path", "unmatched")
-    logger.info(
-        "request_id=%s method=%s route=%s status=%s duration_ms=%.1f",
-        request_id, request.method, template, response.status_code,
-        (perf_counter() - start) * 1000,
-    )
-    return response
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        route = request.scope.get("route")
+        template = getattr(route, "path", "unmatched")
+        observe(
+            "http_request",
+            outcome="ok" if status_code < 400 else "error",
+            error_code="none" if status_code < 400 else "http_error",
+            method=request.method,
+            route=template,
+            status_code=status_code,
+            duration_ms=(perf_counter() - start) * 1000,
+        )
+        leave_request(token)
+
+
 SessionDep = Annotated[Session, Depends(get_session)]
 ActorDep = Annotated[Actor, Depends(get_actor)]
 

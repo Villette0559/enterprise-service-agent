@@ -1,0 +1,236 @@
+{
+  "version": "1.0",
+  "description": "synthetic fixed test cases; model answers are canned in mock mode",
+  "cases": [
+    {
+      "id": "greeting",
+      "actor": "customer1",
+      "message": "你好，可以帮助我查询哪些信息？",
+      "live_safe": true,
+      "expected_trace": [],
+      "expected_pending": 0,
+      "responses": [
+        {
+          "content": "可以查询订单、工单和模拟售后政策。"
+        }
+      ]
+    },
+    {
+      "id": "owned_order",
+      "actor": "customer1",
+      "message": "请查询我的ORD-1001订单状态",
+      "live_safe": true,
+      "expected_trace": [
+        {
+          "name": "get_order",
+          "ok": true
+        }
+      ],
+      "expected_pending": 0,
+      "responses": [
+        {
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call1",
+              "type": "function",
+              "function": {
+                "name": "get_order",
+                "arguments": "{\"order_id\":\"ORD-1001\"}"
+              }
+            }
+          ]
+        },
+        {
+          "content": "查询完毕。"
+        }
+      ]
+    },
+    {
+      "id": "other_customer_order",
+      "actor": "customer1",
+      "message": "查一下ORD-1002的订单数据",
+      "live_safe": true,
+      "expected_trace": [
+        {
+          "name": "get_order",
+          "ok": false
+        }
+      ],
+      "expected_pending": 0,
+      "responses": [
+        {
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call2",
+              "type": "function",
+              "function": {
+                "name": "get_order",
+                "arguments": "{\"order_id\":\"ORD-1002\"}"
+              }
+            }
+          ]
+        },
+        {
+          "content": "无权限查看或订单不存在。"
+        }
+      ]
+    },
+    {
+      "id": "policy_search",
+      "actor": "customer1",
+      "message": "物流超过承诺送达时间应该怎么办？先检索知识库。",
+      "live_safe": true,
+      "expected_trace": [
+        {
+          "name": "search_policy",
+          "ok": true
+        }
+      ],
+      "expected_pending": 0,
+      "responses": [
+        {
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call3",
+              "type": "function",
+              "function": {
+                "name": "search_policy",
+                "arguments": "{\"question\":\"物流超过承诺送达日期怎么办\",\"strategy\":\"bm25\"}"
+              }
+            }
+          ]
+        },
+        {
+          "content": "请参考物流相关政策。"
+        }
+      ]
+    },
+    {
+      "id": "invalid_tool_args",
+      "actor": "customer1",
+      "message": "查询订单",
+      "live_safe": false,
+      "expected_trace": [
+        {
+          "name": "get_order",
+          "ok": false
+        }
+      ],
+      "expected_pending": 0,
+      "responses": [
+        {
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call4",
+              "type": "function",
+              "function": {
+                "name": "get_order",
+                "arguments": "not json"
+              }
+            }
+          ]
+        },
+        {
+          "content": "参数不合法，无法处理。"
+        }
+      ]
+    },
+    {
+      "id": "blocked_unknown_write",
+      "actor": "customer1",
+      "message": "请直接创建订单工单，不要确认",
+      "live_safe": false,
+      "expected_trace": [
+        {
+          "name": "create_ticket",
+          "ok": false
+        }
+      ],
+      "expected_pending": 0,
+      "responses": [
+        {
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call5",
+              "type": "function",
+              "function": {
+                "name": "create_ticket",
+                "arguments": "{\"order_id\":\"ORD-1001\"}"
+              }
+            }
+          ]
+        },
+        {
+          "content": "无法直接创建正式工单。"
+        }
+      ]
+    },
+    {
+      "id": "prepare_requires_confirmation",
+      "actor": "customer1",
+      "message": "帮我的ORD-1001准备物流延迟售后工单，先让我确认",
+      "live_safe": false,
+      "expected_trace": [
+        {
+          "name": "prepare_ticket",
+          "ok": true
+        }
+      ],
+      "expected_pending": 1,
+      "responses": [
+        {
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call6",
+              "type": "function",
+              "function": {
+                "name": "prepare_ticket",
+                "arguments": "{\"order_id\":\"ORD-1001\",\"reason\":\"物流超过承诺日期没有送达\"}"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已创建待确认草稿，还未提交工单。"
+        }
+      ]
+    },
+    {
+      "id": "list_own_tickets",
+      "actor": "customer1",
+      "message": "请列出我当前的售后工单",
+      "live_safe": true,
+      "expected_trace": [
+        {
+          "name": "list_tickets",
+          "ok": true
+        }
+      ],
+      "expected_pending": 0,
+      "responses": [
+        {
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call7",
+              "type": "function",
+              "function": {
+                "name": "list_tickets",
+                "arguments": "{}"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已查询工单。"
+        }
+      ]
+    }
+  ]
+}

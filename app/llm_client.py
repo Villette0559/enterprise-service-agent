@@ -4,6 +4,7 @@
 """
 
 import os
+from time import perf_counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,7 @@ from typing import Any
 import httpx
 from dotenv import load_dotenv
 from fastapi import HTTPException
+from app.observability import observe
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -57,6 +59,8 @@ def call_chat_completion(
     url = f"{settings.base_url}/chat/completions"
     headers = {"Authorization": f"Bearer {settings.api_key}"}
 
+    started = perf_counter()
+    error_code = "none"
     try:
         if client is None:
             with httpx.Client(timeout=httpx.Timeout(30, connect=10)) as http:
@@ -65,14 +69,26 @@ def call_chat_completion(
             response = client.post(url, json=payload, headers=headers)
         response.raise_for_status()
         data = response.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        # 不向前端回显第三方供应商的原始报错，避免泄漏调试信息。
-        raise HTTPException(status_code=502, detail="模型接口请求失败，请检查网络、API Key与模型配置") from exc
-
-    try:
         message = data["choices"][0]["message"]
         if not isinstance(message, dict):
-            raise TypeError("模型消息格式不正确")
+            raise TypeError("invalid provider message")
         return message
-    except (KeyError, IndexError, TypeError) as exc:
-        raise HTTPException(status_code=502, detail="模型返回了无法解析的数据结构") from exc
+    except httpx.TimeoutException:
+        error_code = "provider_timeout"
+        raise HTTPException(status_code=504, detail="模型服务请求超时，请稍后重试") from None
+    except httpx.HTTPStatusError as exc:
+        error_code = "provider_rate_limit" if exc.response.status_code == 429 else "provider_http_error"
+        if exc.response.status_code == 429:
+            raise HTTPException(status_code=503, detail="模型服务繁忙，请稍后重试") from None
+        raise HTTPException(status_code=502, detail="模型接口请求失败，请检查服务和配置") from None
+    except (httpx.RequestError, ValueError):
+        error_code = "provider_network_error"
+        raise HTTPException(status_code=502, detail="模型接口请求失败，请检查网络、API Key与模型配置") from None
+    except (KeyError, IndexError, TypeError):
+        error_code = "provider_invalid_response"
+        raise HTTPException(status_code=502, detail="模型返回了无法解析的数据结构") from None
+    finally:
+        observe(
+            "llm_call", outcome="ok" if error_code == "none" else "error",
+            error_code=error_code, duration_ms=(perf_counter() - started) * 1000,
+        )

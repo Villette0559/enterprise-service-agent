@@ -11,6 +11,8 @@ from app.actions import cancel_ticket_action, confirm_ticket_action, get_ticket_
 from app.auth import Actor, get_actor
 from app.database import get_session
 from app.llm_client import LLMSettings, get_llm_settings
+from app.auth import require_staff
+from app.observability import metrics
 from app.schemas import Ticket
 from app.rag import grounded_answer
 from app.retrieval import RetrievalSetupError, Strategy, search_documents
@@ -156,3 +158,10 @@ def ask_policy_knowledge(
         lambda messages: call_chat_completion(settings, messages, []),
     )
     return KnowledgeAnswer.model_validate(result)
+
+
+@router.get("/metrics", tags=["阶段10：运维指标"])
+def runtime_metrics(actor: Annotated[Actor, Depends(get_actor)]) -> dict:
+    """Demo-only, in-memory summary. Restricted to staff and no user content."""
+    require_staff(actor)
+    return metrics.snapshot()
