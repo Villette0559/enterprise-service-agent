@@ -1,54 +1,87 @@
-# Enterprise Service Agent Lab — Phase 2
+# Enterprise Service Agent
 
-将第一阶段的内存字典改为 SQLite + SQLAlchemy 2.0 数据库。本项目全部采用虚构订单，不接入真实电商平台和大模型。
+A **local-only** Python backend + AI application engineering portfolio project: synthetic e-commerce customer service, knowledge-based policy Q&A, multi-turn after-sales ticket workflow, and reproducible database safety checks. This is a **learning / graduate recruitment demonstration**, not a production deployment or a real Taobao service.
 
-## Windows（Trae PowerShell）
+## What is implemented?
+
+- **Backend:** FastAPI, Pydantic, SQLAlchemy, PostgreSQL and SQLite, Alembic migrations, REST APIs.
+- **Business correctness:** demo role and ownership checks, transactions, idempotent ticket creation, `open -> processing -> closed` updates and audit history.
+- **AI integration:** compatible Chat Completions LLM API, Function Calling allowlist, retrieval of synthetic policies, and preparation of pending actions. **The LLM cannot directly confirm a ticket.**
+- **Multi-turn workflow:** database-persisted state, optimistic concurrency, explicit HTTP confirmation, duplicate-confirmation protection.
+- **RAG experiments:** BM25, optional FastEmbed Chinese Embedding, RRF fusion, optional Cross-Encoder reranking and offline case-based evaluation.
+- **Engineering:** sanitized JSON request/tool logs, X-Request-ID, mock Agent contract evaluation, Pytest, GitHub CI and PostgreSQL smoke tests.
+- **Local Docker:** PostgreSQL + Alembic migration + FastAPI in Compose, with local HTTP demo. Only BM25 is included in the default image.
+
+See [architecture](docs/ARCHITECTURE.md), [Phase 11 walkthrough](PHASE11_GUIDE.md), and [resume evidence template](docs/RESUME_PROJECT.md).
+
+## Quick start (Windows + Trae)
+
+Prerequisites: Docker Desktop running Linux containers, Git, Python 3.11, and an ignored local `.env` containing an **alphanumeric local demo password**:
+
+```dotenv
+POSTGRES_PASSWORD=ChooseYourOwnLongAlphanumericPassword123456
+# Optional for live LLM demonstration (can incur separate provider fees):
+LLM_API_KEY=replace-with-your-key
+LLM_BASE_URL=https://api.deepseek.com
+LLM_MODEL=deepseek-flash
+```
+
+The provider model ID is only an example; use one your provider actually supports. Never commit `.env` or expose the API publicly.
 
 ```powershell
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
+docker compose -f compose.demo.yaml config --quiet
+docker compose -f compose.demo.yaml up -d --build
+docker compose -f compose.demo.yaml ps
+```
+
+Visit `http://127.0.0.1:8000/docs` or `http://127.0.0.1:8000/health`. If port 8000 is already occupied, set `ESA_DEMO_PORT=8001` in `.env` and use that port in the client. The database is **isolated from your existing local `service.db`**.
+
+Run **model-free HTTP backend demonstration**:
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.demo_e2e --mode offline --out phase11-offline-report.json
+```
+
+Run **real LLM workflow demonstration** only after configuring the API and accepting potential fees:
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.demo_e2e --mode live --allow-billable --out phase11-live-report.json
+```
+
+The first mode verifies HTTP, authorization, policy lookup, ticket creation/retry, staff transitions and audit. The second mode additionally checks a real LLM-driven, persisted, multi-round workflow and explicit ticket confirmation. Both create **only synthetic demo tickets** in the local Docker database.
+
+Stop without deleting stored PostgreSQL data:
+
+```powershell
+docker compose -f compose.demo.yaml down
+```
+
+Do **not** use `down -v` unless you intentionally want to erase the demo database volume.
+
+## Tests and evaluations
+
+```powershell
 .\venv\Scripts\python.exe -m pytest -q
-.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
+.\venv\Scripts\python.exe -m app.agent_eval --mode mock --min-pass-rate 1.0
 ```
 
-如果你的虚拟环境叫 `.venv`，把命令中的 `venv` 改为 `.venv`。如果还没有虚拟环境：`py -m venv venv`。
+Mock contract evaluation is **not** live model task success. Retrieval experiments used a small, same-source, manually curated development set; avoid treating an in-set `Recall@3=100%` as production answer accuracy. Docker's offline smoke test can be started manually from GitHub Actions **Docker demo smoke (manual)**.
 
-浏览器访问 <http://127.0.0.1:8000/docs>。
+## Architecture at a glance
 
-## 推荐的学习顺序
-
-1. `app/models.py`：`OrderDB` / `TicketDB` 类对应数据库中的 `orders` / `tickets` 表。`ForeignKey` 定义一对多关联。
-2. `app/database.py`：`engine` 负责数据库连接；`get_session()` 为每个请求提供会话并清理资源。SQLite 的外键检查显式开启。
-3. `app/seed.py`：项目首次运行时插入两条演示订单，避免重复启动时重复插入。
-4. `app/schemas.py`：HTTP 请求响应数据的 Pydantic 模型与 ORM 数据库模型分开。
-5. `app/main.py`：启动时建表；`session.get()` 查询、`add()` 新增、`commit()` 提交事务、`refresh()` 回读。
-6. `tests/test_main.py`：每条测试用临时 SQLite 文件，不污染真实 `service.db`。
-
-## 持久化实验
-
-1. 启动 API，先调用 `GET /orders/ORD-1001`。
-2. 调用 `POST /tickets`，请求体：
-
-```json
-{"order_id":"ORD-1001","reason":"超过承诺送达时间"}
+```text
+User / CLI -> FastAPI auth + request tracing
+               |-- order / ticket REST API -> SQLAlchemy -> PostgreSQL
+               |-- Agent Function Calling -> authorized read tools
+               |-- persistent workflow -> pending action -> user confirmation -> ticket transaction
+               `-- BM25 RAG (Dense/Rerank optional outside default Docker image)
+PostgreSQL migrations: Alembic, executed before API startup
 ```
 
-3. 保存返回的 `ticket_id`，调用 `GET /tickets/{ticket_id}`。
-4. Ctrl+C 关闭服务后重新启动，**相同 ticket_id 仍然可以查询**。
+## Security scope and known gaps
 
-当前数据库文件是项目根目录的 `service.db`，已由 `.gitignore` 忽略，切勿将真实客户数据提交至 GitHub。
+All tokens such as `demo-c001-token` are **fixed public teaching credentials**. The API binds only to `127.0.0.1`; do not use a port-forward, reverse proxy or public cloud deployment. External LLM use sends **synthetic** prompts to the chosen provider. This is not production-ready authentication, observability, billing, secret management, scaling or backup/restore. See [architecture](docs/ARCHITECTURE.md) for details.
 
-## 当前限制与后续迭代
+## Attribution and demonstration honesty
 
-- 自动 `create_all()` 只负责创建缺失表；未来改字段不能用它代替 Alembic 数据库迁移。
-- 还没有登录鉴权、权限管理、业务幂等校验、状态流转及真实物流接口。绝不能公开到生产环境。
-- 单机 SQLite 适合学习；多人并发和正式部署时后续再换 PostgreSQL。
-- `seed_demo_orders()` 使用固定虚拟数据；仅用于本地学习。
-
-## 建议的 Git 提交
-
-```powershell
-git status
-git add app tests requirements.txt .gitignore README.md
-git commit -m "feat: persist orders and tickets with SQLAlchemy"
-git push
-```
+Synthetic orders and fabricated knowledge-policy fragments; no proprietary customer records or live e-commerce APIs. CI and scripts demonstrate technical behavior, not adoption by a real enterprise. Only claim Docker deployment, live model functionality or measured performance after reproducing them on your own setup.

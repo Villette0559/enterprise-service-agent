@@ -1,0 +1,59 @@
+# Phase 11: LOCAL DEMO ONLY. Demo identity tokens are hardcoded in app/auth.py.
+# Never publish this API on the internet or forward port 8000 externally.
+name: enterprise-service-agent-demo
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: esa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in local .env first}
+      POSTGRES_DB: esa
+    volumes:
+      - esa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esa -d esa"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    build: .
+    command: ["python", "-m", "app.db_admin", "upgrade"]
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql+psycopg://esa:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in local .env first}@db:5432/esa
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      DATABASE_URL: postgresql+psycopg://esa:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in local .env first}@db:5432/esa
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.deepseek.com}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-flash}
+    ports:
+      - "127.0.0.1:${ESA_DEMO_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  esa_pgdata:

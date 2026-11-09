@@ -1,0 +1,16 @@
+{
+  "mode": "live",
+  "status": "passed",
+  "real_llm_used": true,
+  "checks": [
+    "multiturn_extraction",
+    "persisted_workflow",
+    "draft_preview",
+    "explicit_confirmation",
+    "idempotent_confirmation",
+    "workflow_completed"
+  ],
+  "workflow_id": "WF-F78A9CC0E7654D12AE2FC2130A2E26C5",
+  "ticket_id": "T-B7798AF491EE",
+  "limitations": "One synthetic live-model demonstration; not a statistical task-success evaluation."
+}
