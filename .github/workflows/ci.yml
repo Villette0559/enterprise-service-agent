@@ -11,13 +11,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: '3.11'
           cache: pip
       - name: Install API/test dependencies (no large embedding models)
         run: python -m pip install -r requirements-db.txt
       - name: Run offline regression tests
         env:
-          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONDONTWRITEBYTECODE: '1'
         run: python -m pytest -q
       - name: Validate Alembic migration on fresh SQLite database
         env:
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: '3.11'
       - name: Install database dependencies
         run: python -m pip install -r requirements-db.txt
       - name: Migrate and verify PostgreSQL schema
@@ -58,21 +58,16 @@ jobs:
       - name: PostgreSQL API and idempotency smoke test
         run: |
           python - <<'PY'
-          import uuid
           from fastapi.testclient import TestClient
           from app.main import app
-
-          random_key = f"ci-smoke-{uuid.uuid4().hex}"
-          auth = {"Authorization": "Bearer demo-c001-token", "Idempotency-Key": random_key}
+          auth = {"Authorization": "Bearer demo-c001-token", "Idempotency-Key": "ci-postgres-smoke-0001"}
           payload = {"order_id": "ORD-1001", "reason": "PostgreSQL integration smoke test"}
-
           with TestClient(app) as client:
-            first = client.post("/tickets", headers=auth, json=payload)
-            assert first.status_code == 201, f"第一次请求失败，期望 201，实际 {first.status_code}: {first.text}"
-            
-            second = client.post("/tickets", headers=auth, json=payload)
-            assert second.status_code == 200, f"第二次请求失败，期望 200，实际 {second.status_code}: {second.text}"
-            assert first.json()["ticket_id"] == second.json()["ticket_id"]
-            assert client.get("/health").status_code == 200
-            print("PostgreSQL integration smoke: passed")
+              first = client.post("/tickets", headers=auth, json=payload)
+              assert first.status_code == 201, first.text
+              second = client.post("/tickets", headers=auth, json=payload)
+              assert second.status_code == 200, second.text
+              assert first.json()["ticket_id"] == second.json()["ticket_id"]
+              assert client.get("/health").status_code == 200
+          print("PostgreSQL integration smoke: passed")
           PY

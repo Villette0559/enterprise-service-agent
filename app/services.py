@@ -38,9 +38,11 @@ def make_idempotency_insert(dialect_name: str, *, customer_id: str, request_key:
         statement = postgres_insert(IdempotencyRecordDB)
     else:
         raise RuntimeError(f"不支持幂等插入的数据库：{dialect_name}")
+    # INSERT的rowcount在不同DBAPI下可能是-1，不能作为是否成功插入的判断。
+    # SQLite(>=3.35)和PostgreSQL都支持RETURNING；冲突时DO NOTHING不返回行。
     return statement.values(**values).on_conflict_do_nothing(
         index_elements=["customer_id", "request_key"]
-    )
+    ).returning(IdempotencyRecordDB.request_key)
 
 def create_ticket_in_transaction(
     session: Session,
@@ -57,9 +59,9 @@ def create_ticket_in_transaction(
         session.get_bind().dialect.name,
         customer_id=customer_id, request_key=request_key, payload_hash=digest,
     )
-    result = session.execute(reserve)
+    inserted_key = session.execute(reserve).scalar_one_or_none()
 
-    if result.rowcount == 0:
+    if inserted_key is None:
         record = session.get(
             IdempotencyRecordDB,
             {"customer_id": customer_id, "request_key": request_key},

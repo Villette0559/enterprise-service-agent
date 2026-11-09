@@ -17,6 +17,7 @@ def test_idempotent_insert_compiles_for_both_databases(dialect_name, dialect):
     assert "ON CONFLICT" in sql
     assert "DO NOTHING" in sql
     assert "customer_id" in sql and "request_key" in sql
+    assert "RETURNING" in sql
 
 
 def test_unknown_dialect_is_rejected():
