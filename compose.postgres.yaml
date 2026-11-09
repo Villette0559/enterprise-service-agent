@@ -1,0 +1,22 @@
+# Optional local PostgreSQL service. No public network exposure.
+# Set POSTGRES_PASSWORD in a local .env file (not committed).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: esa
+      POSTGRES_DB: esa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in local .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - esa_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esa -d esa"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  esa_pg_data:

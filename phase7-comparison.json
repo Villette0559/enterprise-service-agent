@@ -1,4 +1,4 @@
-[
+ [
   {
     "strategy": "bm25",
     "metric_notes": "同一问题集正例检索Recall@K/Hit@K/MRR；负例拒答率仅衡量检索返回是否为空。不同策略的score不能直接比。",

@@ -9,6 +9,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.orm import Session
 
 from app.models import IdempotencyRecordDB, OrderDB, TicketDB, TicketEventDB
@@ -24,6 +25,23 @@ def _payload_hash(payload: TicketRequest) -> str:
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
+
+def make_idempotency_insert(dialect_name: str, *, customer_id: str, request_key: str, payload_hash: str):
+    """两个数据库都支持ON CONFLICT，但SQLAlchemy对应不同的方言实现。"""
+    values = dict(
+        customer_id=customer_id, request_key=request_key,
+        payload_hash=payload_hash, ticket_id=None,
+    )
+    if dialect_name == "sqlite":
+        statement = sqlite_insert(IdempotencyRecordDB)
+    elif dialect_name == "postgresql":
+        statement = postgres_insert(IdempotencyRecordDB)
+    else:
+        raise RuntimeError(f"不支持幂等插入的数据库：{dialect_name}")
+    return statement.values(**values).on_conflict_do_nothing(
+        index_elements=["customer_id", "request_key"]
+    )
+
 def create_ticket_in_transaction(
     session: Session,
     *,
@@ -35,12 +53,10 @@ def create_ticket_in_transaction(
     if not session.in_transaction():
         raise RuntimeError("必须在数据库事务中调用create_ticket_in_transaction")
     digest = _payload_hash(payload)
-    reserve = sqlite_insert(IdempotencyRecordDB).values(
-        customer_id=customer_id,
-        request_key=request_key,
-        payload_hash=digest,
-        ticket_id=None,
-    ).on_conflict_do_nothing(index_elements=["customer_id", "request_key"])
+    reserve = make_idempotency_insert(
+        session.get_bind().dialect.name,
+        customer_id=customer_id, request_key=request_key, payload_hash=digest,
+    )
     result = session.execute(reserve)
 
     if result.rowcount == 0:

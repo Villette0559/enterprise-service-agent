@@ -22,8 +22,13 @@ from app.services import create_ticket_once, transition_ticket
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # 只会创建尚不存在的表；不负责迁移已有表字段。
-    Base.metadata.create_all(bind=engine)
+    # 本地SQLite保留阶段1～8的即开即用体验；它不能代替数据库迁移。
+    if engine.dialect.name == "sqlite":
+        Base.metadata.create_all(bind=engine)
+    else:
+        # PostgreSQL严禁启动时隐式建表；要求先执行Alembic迁移。
+        from app.db_admin import require_current_schema
+        require_current_schema(engine)
     with Session(engine) as session:
         seed_demo_orders(session)
     yield

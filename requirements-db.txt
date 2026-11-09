@@ -1,0 +1,4 @@
+# Stage 9 optional: Alembic migrations and PostgreSQL driver.
+-r requirements.txt
+alembic>=1.14,<2
+psycopg[binary]>=3.2,<4

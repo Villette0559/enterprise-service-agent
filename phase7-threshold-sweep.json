@@ -1,0 +1,1889 @@
+[
+  {
+    "strategy": "bm25",
+    "metric_notes": "同一问题集正例检索Recall@K/Hit@K/MRR；负例拒答率仅衡量检索返回是否为空。不同策略的score不能直接比。",
+    "top_k": 3,
+    "positive_cases": 21,
+    "negative_cases": 2,
+    "recall_at_k": 0.8571,
+    "hit_at_k": 0.8571,
+    "mrr_at_k": 0.8571,
+    "negative_rejection_rate": 1.0,
+    "total_search_seconds": 0.01,
+    "cases": [
+      {
+        "question": "物流超时超过承诺送达日期怎么办？",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#late",
+          "KB-DELIVERY#lost",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "物流连续72小时没有更新怎么办",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "还没有发货能取消订单并退款吗",
+        "expected": [
+          "KB-REFUND#unshipped"
+        ],
+        "retrieved": [
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale",
+          "KB-DELIVERY#lost"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "已经签收的商品怎么申请退款",
+        "expected": [
+          "KB-REFUND#after_sale"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange",
+          "KB-INVOICE#change"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "发错型号怎么换货",
+        "expected": [
+          "KB-RETURN#exchange"
+        ],
+        "retrieved": [
+          "KB-RETURN#exchange",
+          "KB-DAMAGE#broken",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "未拆封能申请退货吗",
+        "expected": [
+          "KB-RETURN#unused"
+        ],
+        "retrieved": [
+          "KB-RETURN#unused",
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "商品外壳破损需要提供什么",
+        "expected": [
+          "KB-DAMAGE#broken"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#broken",
+          "KB-RETURN#exchange",
+          "KB-DAMAGE#malfunction"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "收到的产品无法开机怎么办",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#malfunction",
+          "KB-RETURN#exchange",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "申请电子发票需要哪些材料",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#request",
+          "KB-INVOICE#change",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "怎么修改已经开具的发票抬头",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-TICKET#states"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何查询购买商品的保修状态",
+        "expected": [
+          "KB-WARRANTY#check"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check",
+          "KB-RETURN#unused",
+          "KB-TICKET#states"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "维修工单如何申请",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-INVOICE#request",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "工单open和processing是什么区别",
+        "expected": [
+          "KB-TICKET#states"
+        ],
+        "retrieved": [
+          "KB-TICKET#states",
+          "KB-TICKET#create",
+          "KB-WARRANTY#repair"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "我可以查别人的订单吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-TICKET#states"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "快递三天都没有动静了",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "订单迟迟不到货怎么申请人工帮助",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-WARRANTY#repair",
+          "KB-REFUND#unshipped"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "电器开不了机需要联系谁",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "顾客想补开增值税票应该怎么办",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "已经开票发现公司名称错了",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-DAMAGE#broken"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "别人拿我的订单号能看到详细信息吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-REFUND#after_sale",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何开维修单",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "引力波探测器的恒星演化公式是什么？",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "量子纠缠卫星的轨道参数如何测定",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      }
+    ],
+    "threshold": null
+  },
+  {
+    "strategy": "dense",
+    "metric_notes": "同一问题集正例检索Recall@K/Hit@K/MRR；负例拒答率仅衡量检索返回是否为空。不同策略的score不能直接比。",
+    "top_k": 3,
+    "positive_cases": 21,
+    "negative_cases": 2,
+    "recall_at_k": 1.0,
+    "hit_at_k": 1.0,
+    "mrr_at_k": 0.9524,
+    "negative_rejection_rate": 1.0,
+    "total_search_seconds": 1.555,
+    "cases": [
+      {
+        "question": "物流超时超过承诺送达日期怎么办？",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#late",
+          "KB-DELIVERY#lost",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "物流连续72小时没有更新怎么办",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost",
+          "KB-DELIVERY#late",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "还没有发货能取消订单并退款吗",
+        "expected": [
+          "KB-REFUND#unshipped"
+        ],
+        "retrieved": [
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "已经签收的商品怎么申请退款",
+        "expected": [
+          "KB-REFUND#after_sale"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-REFUND#unshipped",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "发错型号怎么换货",
+        "expected": [
+          "KB-RETURN#exchange"
+        ],
+        "retrieved": [
+          "KB-RETURN#exchange",
+          "KB-DAMAGE#broken",
+          "KB-INVOICE#change"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "未拆封能申请退货吗",
+        "expected": [
+          "KB-RETURN#unused"
+        ],
+        "retrieved": [
+          "KB-RETURN#unused",
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "商品外壳破损需要提供什么",
+        "expected": [
+          "KB-DAMAGE#broken"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#broken",
+          "KB-DAMAGE#malfunction",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "收到的产品无法开机怎么办",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#malfunction",
+          "KB-DAMAGE#broken",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "申请电子发票需要哪些材料",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#request",
+          "KB-INVOICE#change"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "怎么修改已经开具的发票抬头",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何查询购买商品的保修状态",
+        "expected": [
+          "KB-WARRANTY#check"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check",
+          "KB-WARRANTY#repair",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "维修工单如何申请",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "工单open和processing是什么区别",
+        "expected": [
+          "KB-TICKET#states"
+        ],
+        "retrieved": [
+          "KB-TICKET#states",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "我可以查别人的订单吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "快递三天都没有动静了",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "订单迟迟不到货怎么申请人工帮助",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-DELIVERY#late",
+          "KB-REFUND#unshipped"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "电器开不了机需要联系谁",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "顾客想补开增值税票应该怎么办",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "已经开票发现公司名称错了",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "别人拿我的订单号能看到详细信息吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何开维修单",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "引力波探测器的恒星演化公式是什么？",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "量子纠缠卫星的轨道参数如何测定",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      }
+    ],
+    "threshold": 0.5,
+    "fixed_vs_bm25": [
+      "订单迟迟不到货怎么申请人工帮助",
+      "电器开不了机需要联系谁",
+      "顾客想补开增值税票应该怎么办"
+    ],
+    "regressed_vs_bm25": []
+  },
+  {
+    "strategy": "hybrid",
+    "metric_notes": "同一问题集正例检索Recall@K/Hit@K/MRR；负例拒答率仅衡量检索返回是否为空。不同策略的score不能直接比。",
+    "top_k": 3,
+    "positive_cases": 21,
+    "negative_cases": 2,
+    "recall_at_k": 0.9524,
+    "hit_at_k": 0.9524,
+    "mrr_at_k": 0.9286,
+    "negative_rejection_rate": 1.0,
+    "total_search_seconds": 0.098,
+    "cases": [
+      {
+        "question": "物流超时超过承诺送达日期怎么办？",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#late",
+          "KB-DELIVERY#lost",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "物流连续72小时没有更新怎么办",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost",
+          "KB-DELIVERY#late",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "还没有发货能取消订单并退款吗",
+        "expected": [
+          "KB-REFUND#unshipped"
+        ],
+        "retrieved": [
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "已经签收的商品怎么申请退款",
+        "expected": [
+          "KB-REFUND#after_sale"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange",
+          "KB-REFUND#unshipped"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "发错型号怎么换货",
+        "expected": [
+          "KB-RETURN#exchange"
+        ],
+        "retrieved": [
+          "KB-RETURN#exchange",
+          "KB-DAMAGE#broken",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "未拆封能申请退货吗",
+        "expected": [
+          "KB-RETURN#unused"
+        ],
+        "retrieved": [
+          "KB-RETURN#unused",
+          "KB-REFUND#after_sale",
+          "KB-REFUND#unshipped"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "商品外壳破损需要提供什么",
+        "expected": [
+          "KB-DAMAGE#broken"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#broken",
+          "KB-DAMAGE#malfunction",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "收到的产品无法开机怎么办",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#malfunction",
+          "KB-RETURN#exchange",
+          "KB-DAMAGE#broken"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "申请电子发票需要哪些材料",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#request",
+          "KB-INVOICE#change",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "怎么修改已经开具的发票抬头",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何查询购买商品的保修状态",
+        "expected": [
+          "KB-WARRANTY#check"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check",
+          "KB-RETURN#unused",
+          "KB-DAMAGE#malfunction"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "维修工单如何申请",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "工单open和processing是什么区别",
+        "expected": [
+          "KB-TICKET#states"
+        ],
+        "retrieved": [
+          "KB-TICKET#states",
+          "KB-TICKET#create",
+          "KB-WARRANTY#repair"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "我可以查别人的订单吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-REFUND#after_sale",
+          "KB-TICKET#states"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "快递三天都没有动静了",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "订单迟迟不到货怎么申请人工帮助",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-REFUND#unshipped",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "电器开不了机需要联系谁",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#malfunction",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "顾客想补开增值税票应该怎么办",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "已经开票发现公司名称错了",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-DAMAGE#broken"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "别人拿我的订单号能看到详细信息吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-REFUND#after_sale",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何开维修单",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "引力波探测器的恒星演化公式是什么？",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "量子纠缠卫星的轨道参数如何测定",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      }
+    ],
+    "threshold": 0.5,
+    "fixed_vs_bm25": [
+      "电器开不了机需要联系谁",
+      "顾客想补开增值税票应该怎么办"
+    ],
+    "regressed_vs_bm25": []
+  },
+  {
+    "strategy": "dense",
+    "metric_notes": "同一问题集正例检索Recall@K/Hit@K/MRR；负例拒答率仅衡量检索返回是否为空。不同策略的score不能直接比。",
+    "top_k": 3,
+    "positive_cases": 21,
+    "negative_cases": 2,
+    "recall_at_k": 0.9048,
+    "hit_at_k": 0.9048,
+    "mrr_at_k": 0.8571,
+    "negative_rejection_rate": 1.0,
+    "total_search_seconds": 0.077,
+    "cases": [
+      {
+        "question": "物流超时超过承诺送达日期怎么办？",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#late",
+          "KB-DELIVERY#lost"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "物流连续72小时没有更新怎么办",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "还没有发货能取消订单并退款吗",
+        "expected": [
+          "KB-REFUND#unshipped"
+        ],
+        "retrieved": [
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "已经签收的商品怎么申请退款",
+        "expected": [
+          "KB-REFUND#after_sale"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-REFUND#unshipped",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "发错型号怎么换货",
+        "expected": [
+          "KB-RETURN#exchange"
+        ],
+        "retrieved": [
+          "KB-RETURN#exchange",
+          "KB-DAMAGE#broken"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "未拆封能申请退货吗",
+        "expected": [
+          "KB-RETURN#unused"
+        ],
+        "retrieved": [
+          "KB-RETURN#unused",
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "商品外壳破损需要提供什么",
+        "expected": [
+          "KB-DAMAGE#broken"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#broken",
+          "KB-DAMAGE#malfunction"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "收到的产品无法开机怎么办",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#malfunction",
+          "KB-DAMAGE#broken",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "申请电子发票需要哪些材料",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#request",
+          "KB-INVOICE#change"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "怎么修改已经开具的发票抬头",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何查询购买商品的保修状态",
+        "expected": [
+          "KB-WARRANTY#check"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check",
+          "KB-WARRANTY#repair",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "维修工单如何申请",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "工单open和processing是什么区别",
+        "expected": [
+          "KB-TICKET#states"
+        ],
+        "retrieved": [
+          "KB-TICKET#states",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "我可以查别人的订单吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "快递三天都没有动静了",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "订单迟迟不到货怎么申请人工帮助",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "电器开不了机需要联系谁",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "顾客想补开增值税票应该怎么办",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "已经开票发现公司名称错了",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "别人拿我的订单号能看到详细信息吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何开维修单",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "引力波探测器的恒星演化公式是什么？",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "量子纠缠卫星的轨道参数如何测定",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      }
+    ],
+    "threshold": 0.55,
+    "fixed_vs_bm25": [
+      "订单迟迟不到货怎么申请人工帮助",
+      "顾客想补开增值税票应该怎么办"
+    ],
+    "regressed_vs_bm25": [
+      "快递三天都没有动静了"
+    ]
+  },
+  {
+    "strategy": "hybrid",
+    "metric_notes": "同一问题集正例检索Recall@K/Hit@K/MRR；负例拒答率仅衡量检索返回是否为空。不同策略的score不能直接比。",
+    "top_k": 3,
+    "positive_cases": 21,
+    "negative_cases": 2,
+    "recall_at_k": 0.9524,
+    "hit_at_k": 0.9524,
+    "mrr_at_k": 0.9048,
+    "negative_rejection_rate": 1.0,
+    "total_search_seconds": 0.087,
+    "cases": [
+      {
+        "question": "物流超时超过承诺送达日期怎么办？",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#late",
+          "KB-DELIVERY#lost",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "物流连续72小时没有更新怎么办",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "还没有发货能取消订单并退款吗",
+        "expected": [
+          "KB-REFUND#unshipped"
+        ],
+        "retrieved": [
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "已经签收的商品怎么申请退款",
+        "expected": [
+          "KB-REFUND#after_sale"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange",
+          "KB-REFUND#unshipped"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "发错型号怎么换货",
+        "expected": [
+          "KB-RETURN#exchange"
+        ],
+        "retrieved": [
+          "KB-RETURN#exchange",
+          "KB-DAMAGE#broken",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "未拆封能申请退货吗",
+        "expected": [
+          "KB-RETURN#unused"
+        ],
+        "retrieved": [
+          "KB-RETURN#unused",
+          "KB-REFUND#after_sale",
+          "KB-REFUND#unshipped"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "商品外壳破损需要提供什么",
+        "expected": [
+          "KB-DAMAGE#broken"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#broken",
+          "KB-DAMAGE#malfunction",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "收到的产品无法开机怎么办",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#malfunction",
+          "KB-RETURN#exchange",
+          "KB-DAMAGE#broken"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "申请电子发票需要哪些材料",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#request",
+          "KB-INVOICE#change",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "怎么修改已经开具的发票抬头",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-TICKET#states"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何查询购买商品的保修状态",
+        "expected": [
+          "KB-WARRANTY#check"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check",
+          "KB-RETURN#unused",
+          "KB-WARRANTY#repair"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "维修工单如何申请",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "工单open和processing是什么区别",
+        "expected": [
+          "KB-TICKET#states"
+        ],
+        "retrieved": [
+          "KB-TICKET#states",
+          "KB-TICKET#create",
+          "KB-WARRANTY#repair"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "我可以查别人的订单吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-TICKET#states"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "快递三天都没有动静了",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "订单迟迟不到货怎么申请人工帮助",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-DELIVERY#late",
+          "KB-WARRANTY#repair"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "电器开不了机需要联系谁",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "顾客想补开增值税票应该怎么办",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "已经开票发现公司名称错了",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-DAMAGE#broken"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "别人拿我的订单号能看到详细信息吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-REFUND#after_sale",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何开维修单",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check",
+          "KB-TICKET#create"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "引力波探测器的恒星演化公式是什么？",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "量子纠缠卫星的轨道参数如何测定",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      }
+    ],
+    "threshold": 0.55,
+    "fixed_vs_bm25": [
+      "订单迟迟不到货怎么申请人工帮助",
+      "顾客想补开增值税票应该怎么办"
+    ],
+    "regressed_vs_bm25": []
+  },
+  {
+    "strategy": "dense",
+    "metric_notes": "同一问题集正例检索Recall@K/Hit@K/MRR；负例拒答率仅衡量检索返回是否为空。不同策略的score不能直接比。",
+    "top_k": 3,
+    "positive_cases": 21,
+    "negative_cases": 2,
+    "recall_at_k": 0.8095,
+    "hit_at_k": 0.8095,
+    "mrr_at_k": 0.8095,
+    "negative_rejection_rate": 1.0,
+    "total_search_seconds": 0.071,
+    "cases": [
+      {
+        "question": "物流超时超过承诺送达日期怎么办？",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#late",
+          "KB-DELIVERY#lost"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "物流连续72小时没有更新怎么办",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "还没有发货能取消订单并退款吗",
+        "expected": [
+          "KB-REFUND#unshipped"
+        ],
+        "retrieved": [
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "已经签收的商品怎么申请退款",
+        "expected": [
+          "KB-REFUND#after_sale"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-REFUND#unshipped",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "发错型号怎么换货",
+        "expected": [
+          "KB-RETURN#exchange"
+        ],
+        "retrieved": [
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "未拆封能申请退货吗",
+        "expected": [
+          "KB-RETURN#unused"
+        ],
+        "retrieved": [
+          "KB-RETURN#unused",
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "商品外壳破损需要提供什么",
+        "expected": [
+          "KB-DAMAGE#broken"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#broken",
+          "KB-DAMAGE#malfunction"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "收到的产品无法开机怎么办",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "申请电子发票需要哪些材料",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "怎么修改已经开具的发票抬头",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何查询购买商品的保修状态",
+        "expected": [
+          "KB-WARRANTY#check"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check",
+          "KB-WARRANTY#repair"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "维修工单如何申请",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "工单open和processing是什么区别",
+        "expected": [
+          "KB-TICKET#states"
+        ],
+        "retrieved": [
+          "KB-TICKET#states"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "我可以查别人的订单吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "快递三天都没有动静了",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "订单迟迟不到货怎么申请人工帮助",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "电器开不了机需要联系谁",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "顾客想补开增值税票应该怎么办",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "已经开票发现公司名称错了",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "别人拿我的订单号能看到详细信息吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何开维修单",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "引力波探测器的恒星演化公式是什么？",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "量子纠缠卫星的轨道参数如何测定",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      }
+    ],
+    "threshold": 0.62,
+    "fixed_vs_bm25": [],
+    "regressed_vs_bm25": [
+      "快递三天都没有动静了"
+    ]
+  },
+  {
+    "strategy": "hybrid",
+    "metric_notes": "同一问题集正例检索Recall@K/Hit@K/MRR；负例拒答率仅衡量检索返回是否为空。不同策略的score不能直接比。",
+    "top_k": 3,
+    "positive_cases": 21,
+    "negative_cases": 2,
+    "recall_at_k": 0.8571,
+    "hit_at_k": 0.8571,
+    "mrr_at_k": 0.8571,
+    "negative_rejection_rate": 1.0,
+    "total_search_seconds": 0.083,
+    "cases": [
+      {
+        "question": "物流超时超过承诺送达日期怎么办？",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#late",
+          "KB-DELIVERY#lost",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "物流连续72小时没有更新怎么办",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost",
+          "KB-DELIVERY#late"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "还没有发货能取消订单并退款吗",
+        "expected": [
+          "KB-REFUND#unshipped"
+        ],
+        "retrieved": [
+          "KB-REFUND#unshipped",
+          "KB-REFUND#after_sale",
+          "KB-DELIVERY#lost"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "已经签收的商品怎么申请退款",
+        "expected": [
+          "KB-REFUND#after_sale"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-RETURN#exchange",
+          "KB-REFUND#unshipped"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "发错型号怎么换货",
+        "expected": [
+          "KB-RETURN#exchange"
+        ],
+        "retrieved": [
+          "KB-RETURN#exchange",
+          "KB-DAMAGE#broken",
+          "KB-RETURN#unused"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "未拆封能申请退货吗",
+        "expected": [
+          "KB-RETURN#unused"
+        ],
+        "retrieved": [
+          "KB-RETURN#unused",
+          "KB-REFUND#after_sale",
+          "KB-REFUND#unshipped"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "商品外壳破损需要提供什么",
+        "expected": [
+          "KB-DAMAGE#broken"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#broken",
+          "KB-DAMAGE#malfunction",
+          "KB-RETURN#exchange"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "收到的产品无法开机怎么办",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-DAMAGE#malfunction",
+          "KB-RETURN#exchange",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "申请电子发票需要哪些材料",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [
+          "KB-INVOICE#request",
+          "KB-INVOICE#change",
+          "KB-REFUND#after_sale"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "怎么修改已经开具的发票抬头",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-TICKET#states"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何查询购买商品的保修状态",
+        "expected": [
+          "KB-WARRANTY#check"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check",
+          "KB-RETURN#unused",
+          "KB-WARRANTY#repair"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "维修工单如何申请",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "工单open和processing是什么区别",
+        "expected": [
+          "KB-TICKET#states"
+        ],
+        "retrieved": [
+          "KB-TICKET#states",
+          "KB-TICKET#create",
+          "KB-WARRANTY#repair"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "我可以查别人的订单吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-TICKET#states"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "快递三天都没有动静了",
+        "expected": [
+          "KB-DELIVERY#lost"
+        ],
+        "retrieved": [
+          "KB-DELIVERY#lost"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "订单迟迟不到货怎么申请人工帮助",
+        "expected": [
+          "KB-DELIVERY#late"
+        ],
+        "retrieved": [
+          "KB-REFUND#after_sale",
+          "KB-WARRANTY#repair",
+          "KB-REFUND#unshipped"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "电器开不了机需要联系谁",
+        "expected": [
+          "KB-DAMAGE#malfunction"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": false
+      },
+      {
+        "question": "顾客想补开增值税票应该怎么办",
+        "expected": [
+          "KB-INVOICE#request"
+        ],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "已经开票发现公司名称错了",
+        "expected": [
+          "KB-INVOICE#change"
+        ],
+        "retrieved": [
+          "KB-INVOICE#change",
+          "KB-INVOICE#request",
+          "KB-DAMAGE#broken"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "别人拿我的订单号能看到详细信息吗",
+        "expected": [
+          "KB-PRIVACY#order_access"
+        ],
+        "retrieved": [
+          "KB-PRIVACY#order_access",
+          "KB-REFUND#after_sale",
+          "KB-INVOICE#request"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "如何开维修单",
+        "expected": [
+          "KB-WARRANTY#repair"
+        ],
+        "retrieved": [
+          "KB-WARRANTY#repair",
+          "KB-WARRANTY#check"
+        ],
+        "top1_hit": true
+      },
+      {
+        "question": "引力波探测器的恒星演化公式是什么？",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      },
+      {
+        "question": "量子纠缠卫星的轨道参数如何测定",
+        "expected": [],
+        "retrieved": [],
+        "top1_hit": false
+      }
+    ],
+    "threshold": 0.62,
+    "fixed_vs_bm25": [],
+    "regressed_vs_bm25": []
+  }
+]
