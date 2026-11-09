@@ -61,24 +61,58 @@ def test_emits_only_allowlisted_structured_fields():
     assert current_request_id() is None
 
 
-def test_request_logs_no_credentials_or_order_ids():
+def test_request_logs_no_credentials_or_order_ids(tmp_path):
+    """Test redaction against an isolated, explicitly initialized database.
+
+    A bare TestClient(app) does not run application lifespan, so relying on a
+    developer's existing service.db makes the test fail on fresh CI runners.
+    """
+    from sqlalchemy.orm import Session
+    from app.database import get_session, make_sqlite_engine
+    from app.models import Base
+    from app.seed import seed_demo_orders
+
+    test_engine = make_sqlite_engine(f"sqlite:///{(tmp_path / 'redaction.db').as_posix()}")
+    Base.metadata.create_all(bind=test_engine)
+    with Session(test_engine) as session:
+        seed_demo_orders(session)
+
+    def get_test_session():
+        with Session(test_engine) as session:
+            yield session
+
+    previous_override = app.dependency_overrides.get(get_session)
+    app.dependency_overrides[get_session] = get_test_session
     stream = io.StringIO()
     handler = logging.StreamHandler(stream)
+    previous_level = _LOG.level
     _LOG.addHandler(handler)
     _LOG.setLevel(logging.INFO)
     try:
+        # Keep lifespan off: the test explicitly owns its temporary DB.
         client = TestClient(app)
-        response = client.get("/orders/ORD-1002", headers={"Authorization": "Bearer demo-c001-token"})
-        # If main engine not seeded by lifespan, order is absent; both are 404.
+        try:
+            response = client.get(
+                "/orders/ORD-1002",
+                headers={"Authorization": "Bearer demo-c001-token"},
+            )
+        finally:
+            client.close()
         assert response.status_code == 404
+        text = stream.getvalue()
+        assert "ORD-1002" not in text
+        assert "demo-c001-token" not in text
+        data = json.loads(text.strip().splitlines()[-1])
+        assert data["event"] == "http_request"
+        assert data["route"] == "/orders/{order_id}"
     finally:
         _LOG.removeHandler(handler)
-    text = stream.getvalue()
-    assert "ORD-1002" not in text
-    assert "demo-c001-token" not in text
-    data = json.loads(text.strip().splitlines()[-1])
-    assert data["event"] == "http_request"
-    assert data["route"] == "/orders/{order_id}"
+        _LOG.setLevel(previous_level)
+        if previous_override is None:
+            app.dependency_overrides.pop(get_session, None)
+        else:
+            app.dependency_overrides[get_session] = previous_override
+        test_engine.dispose()
 
 
 @pytest.mark.parametrize("upstream_status,expected_status,expected_code", [
